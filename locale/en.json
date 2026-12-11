@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "dsh_workspace++",
+    "description": "Classify workspaces into color-coded categories. A dot on each workspace row shows its category, and a management page (sidebar footer or Settings) assigns colors and groups."
+  }
+}

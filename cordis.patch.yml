@@ -1,0 +1,4 @@
+# Bundle layer: inserts the workspace-categories plugin into the desktop profile.
+- insert:
+    - id: workspace-categories
+      name: '@local/dsh-workspace-categories'
