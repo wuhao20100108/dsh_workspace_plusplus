@@ -306,9 +306,9 @@ window.__ModuleLoader__.load({
           opacity: 0.55,
         }),
         h('path', { d: 'M2.5 7.1h11', stroke: 'currentColor', strokeWidth: 1.2, opacity: 0.55 }),
-        h('circle', { cx: 5, cy: 8.9, r: 1.25, fill: '#E5484D' }),
-        h('circle', { cx: 8, cy: 8.9, r: 1.25, fill: '#F0B429' }),
-        h('circle', { cx: 11, cy: 8.9, r: 1.25, fill: '#12A594' }),
+        h('circle', { cx: 5, cy: 8.9, r: 1.25, fill: 'currentColor', opacity: 0.35 }),
+        h('circle', { cx: 8, cy: 8.9, r: 1.25, fill: 'currentColor', opacity: 0.6 }),
+        h('circle', { cx: 11, cy: 8.9, r: 1.25, fill: 'currentColor' }),
       )
     }
 
