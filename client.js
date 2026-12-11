@@ -735,7 +735,11 @@ window.__ModuleLoader__.load({
 .wscat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #8a8f98; flex: none; }
 .wscat-dot.is-neutral { background: #8a8f98; }
 [data-wscat-dot] { margin-right: 4px; }
-.wscat-page { display: flex; flex-direction: column; gap: 18px; padding: 24px 28px 40px; max-width: 1040px; margin: 0 auto; color: inherit; }
+.wscat-page { display: flex; flex-direction: column; gap: 18px; width: 100%; height: 100%; max-height: 100vh; box-sizing: border-box; padding: 24px 28px 40px; max-width: 1040px; margin: 0 auto; color: inherit; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.32) transparent; }
+.wscat-page::-webkit-scrollbar { width: 10px; }
+.wscat-page::-webkit-scrollbar-track { background: transparent; }
+.wscat-page::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.26); border: 2px solid transparent; border-radius: 999px; background-clip: content-box; }
+.wscat-page::-webkit-scrollbar-thumb:hover { background: rgba(128, 128, 128, 0.42); border: 2px solid transparent; border-radius: 999px; background-clip: content-box; }
 .wscat-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .wscat-heading { display: flex; align-items: flex-start; gap: 14px; }
 .wscat-title { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -0.01em; }
