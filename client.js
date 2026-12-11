@@ -61,6 +61,10 @@ window.__ModuleLoader__.load({
         'page.showWorkspaces': 'Show workspaces in the sidebar',
         'page.hideAllWorkspaces': 'Hide all workspaces',
         'page.showAllWorkspaces': 'Show all workspaces',
+        'page.categoriesNote': 'Click a category card to filter the workspace list.',
+        'page.batchTags': 'Tags',
+        'page.batchSidebar': 'Sidebar',
+        'page.clearFilter': 'Clear filter',
       },
       zh: {
         'meta.title': '工作区分类',
@@ -99,6 +103,10 @@ window.__ModuleLoader__.load({
         'page.showWorkspaces': '在侧栏显示工作区',
         'page.hideAllWorkspaces': '全部隐藏工作区',
         'page.showAllWorkspaces': '全部显示工作区',
+        'page.categoriesNote': '点击分类卡片可筛选下方工作区。',
+        'page.batchTags': '标签',
+        'page.batchSidebar': '侧栏',
+        'page.clearFilter': '清除筛选',
       },
     }
 
@@ -523,45 +531,99 @@ window.__ModuleLoader__.load({
         )
       }
 
-      const categoryRow = (category) => {
+      const categoryCard = (category) => {
         const count = assignmentCount.find((entry) => entry.category.id === category.id)?.count ?? 0
         const isConfirm = confirmId === category.id
+        const isEditing = editor !== null && editor.mode === 'edit' && editor.id === category.id
         return h(
           'div',
-          { key: category.id, className: 'wscat-category' + (selected === category.id ? ' is-selected' : '') + (category.hidden === true ? ' is-hidden' : '') },
-          h('button', {
-            type: 'button',
-            className: 'wscat-category-body',
-            onClick: () => setSelected(category.id),
+          {
+            key: category.id,
+            className: 'wscat-cat-card'
+              + (selected === category.id ? ' is-selected' : '')
+              + (category.hidden === true ? ' is-hidden' : ''),
           },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'wscat-cat-main',
+              'aria-pressed': selected === category.id,
+              onClick: () => setSelected(selected === category.id ? 'all' : category.id),
+            },
             h('span', { className: 'wscat-dot', style: { background: category.color } }),
-            h('span', { className: 'wscat-category-name' }, category.name),
-            h('span', { className: 'wscat-count' }, String(count)),
+            h('span', { className: 'wscat-cat-name' }, category.name),
+            h('span', { className: 'wscat-cat-count', title: t('page.captionCount') }, String(count)),
           ),
-          isConfirm
-            ? h(
-                'div',
-                { className: 'wscat-confirm' },
-                h('span', null, t('page.deleteConfirm')),
-                h('button', { type: 'button', className: 'wscat-button is-danger', onClick: () => void removeCategory(category) }, t('page.delete')),
-                h('button', { type: 'button', className: 'wscat-button is-quiet', onClick: () => setConfirmId(null) }, t('page.cancel')),
-              )
-            : h(
-                'div',
-                { className: 'wscat-category-actions' },
-                h('button', { type: 'button', className: 'wscat-icon-button', title: category.hidden === true ? t('page.showTag') : t('page.hideTag'), 'aria-pressed': category.hidden === true, onClick: () => void toggleTag(category) }, category.hidden === true
-                  ? svgIcon(['M2.5 2.5l11 11', 'M1.8 8s2.5-4.2 6.2-4.2S14.2 8 14.2 8s-2.5 4.2-6.2 4.2S1.8 8 1.8 8Z'], 14)
-                  : svgIcon(['M1.8 8s2.5-4.2 6.2-4.2S14.2 8 14.2 8s-2.5 4.2-6.2 4.2S1.8 8 1.8 8Z', 'M8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4Z'], 14)),
-                h('button', { type: 'button', className: 'wscat-icon-button', title: category.sidebarHidden === true ? t('page.showWorkspaces') : t('page.hideWorkspaces'), 'aria-pressed': category.sidebarHidden === true, onClick: () => void toggleWorkspaces(category) }, category.sidebarHidden === true
-                  ? svgIcon(['M2.5 3.5h11v9h-11z', 'M6 3.5v9', 'M3 2.5 12.5 13'], 14)
-                  : svgIcon(['M2.5 3.5h11v9h-11z', 'M6 3.5v9'], 14)),
-                h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.moveUp'), disabled: category.order === 0, onClick: () => void moveCategory(category, 'up') }, svgIcon(['M8 12V4', 'M4.5 7.5 8 4l3.5 3.5'], 14)),
-                h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.moveDown'), disabled: category.order === categories.length - 1, onClick: () => void moveCategory(category, 'down') }, svgIcon(['M8 4v8', 'M4.5 8.5 8 12l3.5-3.5'], 14)),
-                h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.rename'), onClick: () => startEdit(category) }, svgIcon(['M3 12.5h2.2L12.5 5.2 10.8 3.5 3.5 10.8Z', 'M9.5 4.5 11.5 6.5'], 14)),
-                h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.delete'), onClick: () => setConfirmId(category.id) }, svgIcon(['M3 5h10', 'M6 5V3.5h4V5', 'M4.5 5l.6 8h5.8l.6-8'], 14)),
-              ),
+          isEditing
+            ? renderEditor()
+            : isConfirm
+              ? h(
+                  'div',
+                  { className: 'wscat-confirm' },
+                  h('span', { className: 'wscat-confirm-text' }, t('page.deleteConfirm')),
+                  h(
+                    'div',
+                    { className: 'wscat-confirm-actions' },
+                    h('button', { type: 'button', className: 'wscat-button is-danger is-small', onClick: () => void removeCategory(category) }, t('page.delete')),
+                    h('button', { type: 'button', className: 'wscat-button is-quiet is-small', onClick: () => setConfirmId(null) }, t('page.cancel')),
+                  ),
+                )
+              : h(
+                  'div',
+                  { className: 'wscat-cat-actions' },
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: category.hidden === true ? t('page.showTag') : t('page.hideTag'), 'aria-pressed': category.hidden === true, onClick: () => void toggleTag(category) }, category.hidden === true
+                    ? svgIcon(['M2.5 2.5l11 11', 'M1.8 8s2.5-4.2 6.2-4.2S14.2 8 14.2 8s-2.5 4.2-6.2 4.2S1.8 8 1.8 8Z'], 14)
+                    : svgIcon(['M1.8 8s2.5-4.2 6.2-4.2S14.2 8 14.2 8s-2.5 4.2-6.2 4.2S1.8 8 1.8 8Z', 'M8 6.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4Z'], 14)),
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: category.sidebarHidden === true ? t('page.showWorkspaces') : t('page.hideWorkspaces'), 'aria-pressed': category.sidebarHidden === true, onClick: () => void toggleWorkspaces(category) }, category.sidebarHidden === true
+                    ? svgIcon(['M2.5 3.5h11v9h-11z', 'M6 3.5v9', 'M3 2.5 12.5 13'], 14)
+                    : svgIcon(['M2.5 3.5h11v9h-11z', 'M6 3.5v9'], 14)),
+                  h('span', { className: 'wscat-divider', 'aria-hidden': true }),
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.moveUp'), disabled: category.order === 0, onClick: () => void moveCategory(category, 'up') }, svgIcon(['M8 12V4', 'M4.5 7.5 8 4l3.5 3.5'], 14)),
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.moveDown'), disabled: category.order === categories.length - 1, onClick: () => void moveCategory(category, 'down') }, svgIcon(['M8 4v8', 'M4.5 8.5 8 12l3.5-3.5'], 14)),
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.rename'), onClick: () => startEdit(category) }, svgIcon(['M3 12.5h2.2L12.5 5.2 10.8 3.5 3.5 10.8Z', 'M9.5 4.5 11.5 6.5'], 14)),
+                  h('button', { type: 'button', className: 'wscat-icon-button', title: t('page.delete'), onClick: () => setConfirmId(category.id) }, svgIcon(['M3 5h10', 'M6 5V3.5h4V5', 'M4.5 5l.6 8h5.8l.6-8'], 14)),
+                ),
         )
       }
+
+      const workspaceRow = (item) => {
+        const assigned = categories.find((category) => category.id === snapshot.assignments[item.workspaceId])
+        return h(
+          'div',
+          { key: rowKey(item), className: 'wscat-row' },
+          h('span', {
+            className: 'wscat-row-dot' + (assigned ? '' : ' is-empty'),
+            style: assigned ? { background: assigned.color } : undefined,
+            'aria-hidden': true,
+          }),
+          h(
+            'div',
+            { className: 'wscat-row-meta' },
+            h('span', { className: 'wscat-workspace-title' }, item.title || rowKey(item)),
+            h('span', { className: 'wscat-workspace-path' }, item.path || ''),
+          ),
+          h(
+            'label',
+            { className: 'wscat-assign' },
+            h('span', { className: 'wscat-sr-only' }, t('page.categories')),
+            h(
+              'select',
+              {
+                className: 'wscat-select',
+                value: snapshot.assignments[item.workspaceId] || '',
+                onChange: (event) => void assign(item.workspaceId, event.currentTarget.value === '' ? null : event.currentTarget.value),
+              },
+              h('option', { value: '' }, t('page.uncategorized')),
+              ...categories.map((category) => h('option', { key: category.id, value: category.id }, category.name)),
+            ),
+          ),
+        )
+      }
+
+      const activeCategory = selected !== 'all' && selected !== 'uncategorized'
+        ? categories.find((category) => category.id === selected)
+        : undefined
 
       return h(
         'div',
@@ -584,84 +646,85 @@ window.__ModuleLoader__.load({
               h('p', { className: 'wscat-lead' }, t('page.lead')),
             ),
           ),
+          h(
+            'div',
+            { className: 'wscat-summary' },
+            h('span', { className: 'wscat-summary-item' }, h('strong', null, String(categories.length)), t('page.categories')),
+            h('span', { className: 'wscat-summary-item' }, h('strong', null, String(items.length)), t('page.workspaces')),
+          ),
         ),
         notice(),
         h(
-          'div',
-          { className: 'wscat-body' },
+          'section',
+          { className: 'wscat-section' },
           h(
-            'aside',
-            { className: 'wscat-rail' },
-            h('button', { type: 'button', className: 'wscat-rail-item' + (selected === 'all' ? ' is-selected' : ''), onClick: () => setSelected('all') },
-              h('span', { className: 'wscat-dot is-neutral' }),
-              h('span', null, t('page.all')),
-              h('span', { className: 'wscat-count' }, String(items.length)),
-            ),
-            h('button', { type: 'button', className: 'wscat-rail-item' + (selected === 'uncategorized' ? ' is-selected' : ''), onClick: () => setSelected('uncategorized') },
-              h('span', { className: 'wscat-dot is-neutral' }),
-              h('span', null, t('page.uncategorized')),
-              h('span', { className: 'wscat-count' }, String(uncategorized.length)),
-            ),
-            h('div', { className: 'wscat-rail-title' }, t('page.categories')),
-            h('div', { className: 'wscat-rail-list' }, ...categories.map(categoryRow)),
-            categories.length === 0 ? h('div', { className: 'wscat-muted' }, t('page.emptyCategories')) : null,
-            categories.length === 0
-              ? null
-              : h(
-                  'div',
-                  { className: 'wscat-batch' },
-                  h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllTagsHidden(false) }, t('page.showAllTags')),
-                  h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllTagsHidden(true) }, t('page.hideAllTags')),
-                ),
-            categories.length === 0
-              ? null
-              : h(
-                  'div',
-                  { className: 'wscat-batch' },
-                  h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllWorkspacesHidden(false) }, t('page.showAllWorkspaces')),
-                  h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllWorkspacesHidden(true) }, t('page.hideAllWorkspaces')),
-                ),
+            'div',
+            { className: 'wscat-section-head' },
+            h('h3', { className: 'wscat-section-title' }, t('page.categories')),
+            h('span', { className: 'wscat-section-note' }, t('page.categoriesNote')),
+            h('span', { className: 'wscat-spacer' }),
             editor !== null && editor.mode === 'create'
-              ? renderEditor()
-              : h('button', { type: 'button', className: 'wscat-button is-quiet', onClick: startCreate }, `+ ${t('page.newCategory')}`),
+              ? null
+              : h('button', { type: 'button', className: 'wscat-button is-small', onClick: startCreate }, '+ ' + t('page.newCategory')),
+          ),
+          editor !== null && editor.mode === 'create' ? renderEditor() : null,
+          categories.length === 0
+            ? h('div', { className: 'wscat-empty' }, t('page.emptyCategories'))
+            : h('div', { className: 'wscat-grid' }, ...categories.map(categoryCard)),
+          categories.length === 0
+            ? null
+            : h(
+                'div',
+                { className: 'wscat-batch-bar' },
+                h('span', { className: 'wscat-batch-label' }, t('page.batchTags')),
+                h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllTagsHidden(false) }, t('page.showAllTags')),
+                h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllTagsHidden(true) }, t('page.hideAllTags')),
+                h('span', { className: 'wscat-batch-divider', 'aria-hidden': true }),
+                h('span', { className: 'wscat-batch-label' }, t('page.batchSidebar')),
+                h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllWorkspacesHidden(false) }, t('page.showAllWorkspaces')),
+                h('button', { type: 'button', className: 'wscat-button is-quiet is-small', disabled: snapshot.saving, onClick: () => void setAllWorkspacesHidden(true) }, t('page.hideAllWorkspaces')),
+              ),
+        ),
+        h(
+          'section',
+          { className: 'wscat-section' },
+          h(
+            'div',
+            { className: 'wscat-section-head' },
+            h('h3', { className: 'wscat-section-title' }, t('page.workspaces')),
+            h('span', { className: 'wscat-section-note' }, visible.length + ' ' + t('page.captionCount')),
+            h(
+              'div',
+              { className: 'wscat-filters' },
+              h(
+                'button',
+                { type: 'button', className: 'wscat-filter' + (selected === 'all' ? ' is-active' : ''), onClick: () => setSelected('all') },
+                h('span', null, t('page.all')),
+                h('span', { className: 'wscat-count' }, String(items.length)),
+              ),
+              h(
+                'button',
+                { type: 'button', className: 'wscat-filter' + (selected === 'uncategorized' ? ' is-active' : ''), onClick: () => setSelected('uncategorized') },
+                h('span', null, t('page.uncategorized')),
+                h('span', { className: 'wscat-count' }, String(uncategorized.length)),
+              ),
+              activeCategory !== undefined
+                ? h(
+                    'button',
+                    { type: 'button', className: 'wscat-filter is-active', title: t('page.clearFilter'), onClick: () => setSelected('all') },
+                    h('span', { className: 'wscat-dot', style: { background: activeCategory.color } }),
+                    h('span', null, activeCategory.name),
+                    h('span', { className: 'wscat-count' }, String(assignmentCount.find((entry) => entry.category.id === activeCategory.id)?.count ?? 0)),
+                  )
+                : null,
+            ),
           ),
           h(
-            'section',
-            { className: 'wscat-list' },
-            editor !== null && editor.mode === 'edit' ? renderEditor() : null,
+            'div',
+            { className: 'wscat-card wscat-workspace-card' },
             visible.length === 0
-              ? h('div', { className: 'wscat-muted' }, t('page.emptyWorkspaces'))
-              : h(
-                  'div',
-                  { className: 'wscat-workspaces' },
-                  ...visible.map((item) =>
-                    h(
-                      'div',
-                      { key: rowKey(item), className: 'wscat-workspace' },
-                      h(
-                        'div',
-                        { className: 'wscat-workspace-meta' },
-                        h('span', { className: 'wscat-workspace-title' }, item.title || rowKey(item)),
-                        h('span', { className: 'wscat-workspace-path' }, item.path || ''),
-                      ),
-                      h(
-                        'label',
-                        { className: 'wscat-assign' },
-                        h('span', { className: 'wscat-muted' }, t('page.categories')),
-                        h(
-                          'select',
-                          {
-                            className: 'wscat-select',
-                            value: snapshot.assignments[item.workspaceId] || '',
-                            onChange: (event) => void assign(item.workspaceId, event.currentTarget.value === '' ? null : event.currentTarget.value),
-                          },
-                          h('option', { value: '' }, t('page.uncategorized')),
-                          ...categories.map((category) => h('option', { key: category.id, value: category.id }, category.name)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              ? h('div', { className: 'wscat-empty' }, t('page.emptyWorkspaces'))
+              : h('div', { className: 'wscat-workspaces' }, ...visible.map(workspaceRow)),
           ),
         ),
       )
@@ -672,30 +735,56 @@ window.__ModuleLoader__.load({
 .wscat-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #8a8f98; flex: none; }
 .wscat-dot.is-neutral { background: #8a8f98; }
 [data-wscat-dot] { margin-right: 4px; }
-.wscat-page { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 32px; max-width: 980px; margin: 0 auto; color: inherit; }
-.wscat-header { display: flex; align-items: center; gap: 12px; }
-.wscat-heading { display: flex; align-items: flex-start; gap: 10px; }
-.wscat-title { margin: 0; font-size: 16px; font-weight: 600; }
-.wscat-lead { margin: 4px 0 0; font-size: 12px; opacity: 0.65; }
+.wscat-page { display: flex; flex-direction: column; gap: 18px; padding: 24px 28px 40px; max-width: 1040px; margin: 0 auto; color: inherit; }
+.wscat-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.wscat-heading { display: flex; align-items: flex-start; gap: 14px; }
+.wscat-title { margin: 0; font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -0.01em; }
+.wscat-lead { margin: 5px 0 0; font-size: 12.5px; line-height: 1.5; opacity: 0.62; }
+.wscat-summary { display: flex; gap: 8px; padding-top: 2px; }
+.wscat-summary-item { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgba(128, 128, 128, 0.1); font-size: 11.5px; }
+.wscat-summary-item strong { font-size: 13px; font-weight: 650; }
 .wscat-notice { padding: 8px 10px; border-radius: 8px; background: rgba(229, 72, 77, 0.12); color: #e5484d; font-size: 12px; }
 .wscat-muted { font-size: 12px; opacity: 0.6; }
-.wscat-body { display: flex; gap: 18px; align-items: flex-start; }
-.wscat-rail { width: 230px; flex: none; display: flex; flex-direction: column; gap: 4px; }
-.wscat-rail-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.55; margin: 8px 0 2px; }
-.wscat-rail-list { display: flex; flex-direction: column; gap: 2px; }
-.wscat-rail-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: none; border-radius: 7px; background: transparent; color: inherit; font-size: 13px; cursor: pointer; text-align: left; }
-.wscat-rail-item:hover { background: rgba(128, 128, 128, 0.12); }
-.wscat-category.is-hidden .wscat-dot { opacity: 0.3; }
-.wscat-batch { display: flex; gap: 6px; margin-top: 8px; }
-.wscat-button.is-small { font-size: 11px; padding: 3px 8px; }
-.wscat-rail-item.is-selected { background: rgba(128, 128, 128, 0.18); }
-.wscat-rail-item > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wscat-category { display: flex; align-items: center; gap: 4px; border-radius: 7px; }
-.wscat-category.is-selected { background: rgba(128, 128, 128, 0.14); }
-.wscat-category-body { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 6px 8px; border: none; background: transparent; color: inherit; font-size: 13px; cursor: pointer; text-align: left; }
-.wscat-category-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wscat-category-actions { display: flex; gap: 2px; padding-right: 4px; opacity: 0; transition: opacity 120ms ease; }
-.wscat-category:hover .wscat-category-actions, .wscat-category:focus-within .wscat-category-actions { opacity: 1; }
+.wscat-section { display: flex; flex-direction: column; gap: 10px; }
+.wscat-section-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wscat-section-title { margin: 0; font-size: 12.5px; font-weight: 650; letter-spacing: 0.04em; opacity: 0.62; }
+.wscat-section-note { font-size: 11.5px; opacity: 0.5; }
+.wscat-spacer { flex: 1; }
+.wscat-card { border: 1px solid rgba(128, 128, 128, 0.16); border-radius: 14px; background: rgba(128, 128, 128, 0.04); padding: 10px; }
+.wscat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 8px; }
+.wscat-cat-card { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 8px; border: 1px solid transparent; border-radius: 11px; background: rgba(128, 128, 128, 0.07); transition: background 120ms ease, border-color 120ms ease; }
+.wscat-cat-card:hover { background: rgba(128, 128, 128, 0.11); }
+.wscat-cat-card.is-selected { border-color: rgba(128, 128, 128, 0.35); background: rgba(128, 128, 128, 0.13); }
+.wscat-cat-card.is-hidden .wscat-dot { opacity: 0.35; }
+.wscat-cat-main { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; border: none; background: transparent; color: inherit; font-size: 13.5px; cursor: pointer; text-align: left; }
+.wscat-cat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.wscat-cat-count { flex: none; font-size: 11px; opacity: 0.5; font-variant-numeric: tabular-nums; }
+.wscat-cat-actions { display: flex; align-items: center; gap: 1px; }
+.wscat-cat-actions .wscat-icon-button { opacity: 0.55; }
+.wscat-cat-actions .wscat-icon-button:hover { opacity: 1; }
+.wscat-divider { width: 1px; height: 14px; margin: 0 3px; background: rgba(128, 128, 128, 0.22); flex: none; }
+.wscat-confirm { display: flex; flex-direction: column; gap: 6px; }
+.wscat-confirm-text { font-size: 11.5px; line-height: 1.45; opacity: 0.75; }
+.wscat-confirm-actions { display: flex; gap: 6px; }
+.wscat-batch-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: rgba(128, 128, 128, 0.06); }
+.wscat-batch-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.5; margin-right: 2px; }
+.wscat-batch-divider { width: 1px; height: 14px; margin: 0 4px; background: rgba(128, 128, 128, 0.22); flex: none; }
+.wscat-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.wscat-filter { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; background: rgba(128, 128, 128, 0.08); color: inherit; font-size: 12px; cursor: pointer; }
+.wscat-filter:hover { background: rgba(128, 128, 128, 0.14); }
+.wscat-filter.is-active { background: rgba(128, 128, 128, 0.16); border-color: rgba(128, 128, 128, 0.35); }
+.wscat-filter .wscat-count { opacity: 0.5; }
+.wscat-workspaces { display: flex; flex-direction: column; }
+.wscat-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 9px; }
+.wscat-row:hover { background: rgba(128, 128, 128, 0.07); }
+.wscat-row-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.wscat-row-dot.is-empty { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(128, 128, 128, 0.35); }
+.wscat-row-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.wscat-workspace-title { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wscat-workspace-path { font-size: 11px; opacity: 0.48; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wscat-assign { flex: none; }
+.wscat-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wscat-empty { padding: 28px 16px; text-align: center; font-size: 12.5px; opacity: 0.55; }
 .wscat-count { font-size: 11px; opacity: 0.55; font-variant-numeric: tabular-nums; }
 .wscat-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: none; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; opacity: 0.7; }
 .wscat-icon-button:hover { background: rgba(128, 128, 128, 0.2); opacity: 1; }
@@ -706,22 +795,15 @@ window.__ModuleLoader__.load({
 .wscat-button.is-quiet { border-color: transparent; background: transparent; }
 .wscat-button.is-quiet:hover { background: rgba(128, 128, 128, 0.14); }
 .wscat-button.is-danger { border-color: rgba(229, 72, 77, 0.4); color: #e5484d; }
-.wscat-editor { display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid rgba(128, 128, 128, 0.25); border-radius: 8px; }
-.wscat-input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 6px; background: transparent; color: inherit; font-size: 13px; }
+.wscat-button.is-small { font-size: 11.5px; padding: 3px 8px; border-radius: 6px; }
+.wscat-editor { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid rgba(128, 128, 128, 0.22); border-radius: 10px; background: rgba(128, 128, 128, 0.05); }
+.wscat-input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; background: rgba(128, 128, 128, 0.06); color: inherit; font-size: 13px; outline: none; }
+.wscat-input:focus { border-color: rgba(128, 128, 128, 0.5); }
 .wscat-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.wscat-swatch { width: 18px; height: 18px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; padding: 0; }
-.wscat-swatch.is-selected { border-color: rgba(128, 128, 128, 0.65); }
-.wscat-editor-actions { display: flex; gap: 6px; }
-.wscat-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.wscat-workspaces { display: flex; flex-direction: column; gap: 2px; }
-.wscat-workspace { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; }
-.wscat-workspace:hover { background: rgba(128, 128, 128, 0.08); }
-.wscat-workspace-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.wscat-workspace-title { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wscat-workspace-path { font-size: 11px; opacity: 0.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wscat-assign { display: flex; align-items: center; gap: 6px; flex: none; }
-.wscat-select { max-width: 150px; padding: 4px 6px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 6px; background: transparent; color: inherit; font-size: 12px; }
-.wscat-confirm { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 0; font-size: 11px; }
+.wscat-swatch { width: 18px; height: 18px; padding: 0; border: 2px solid transparent; border-radius: 999px; cursor: pointer; }
+.wscat-swatch.is-selected { box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.5); }
+.wscat-editor-actions { display: flex; gap: 6px; align-items: center; }
+.wscat-select { max-width: 170px; padding: 4px 6px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 6px; background: transparent; color: inherit; font-size: 12px; }
 `
 
     // ── client plugin ───────────────────────────────────────────────────────
