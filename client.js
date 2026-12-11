@@ -403,6 +403,29 @@ window.__ModuleLoader__.load({
       const [editor, setEditor] = React.useState(null)
       const [confirmId, setConfirmId] = React.useState(null)
 
+      // Fit the scroll container to the slot area: in a main panel the slot
+      // host may wrap occupants in an auto-height element, which breaks
+      // percentage heights; measure the panel edge instead.
+      const pageRef = React.useRef(null)
+      React.useEffect(() => {
+        const el = pageRef.current
+        if (el === null) return
+        const fit = () => {
+          const host = el.closest('[class*="mainPanel"], [data-global-panel]')
+          if (host === null) return
+          const available = Math.max(0, Math.round(host.getBoundingClientRect().bottom - el.getBoundingClientRect().top))
+          if (available > 0) el.style.height = `${available}px`
+        }
+        fit()
+        window.addEventListener('resize', fit)
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+        if (observer) observer.observe(el.parentElement || el)
+        return () => {
+          window.removeEventListener('resize', fit)
+          if (observer) observer.disconnect()
+        }
+      }, [])
+
       // Re-render when the active locale changes so strings follow it.
       const [, setLocaleTick] = React.useState(0)
       React.useEffect(() => {
@@ -627,7 +650,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'wscat-page' },
+        { className: 'wscat-page', ref: pageRef },
         h(
           'header',
           { className: 'wscat-header' },
