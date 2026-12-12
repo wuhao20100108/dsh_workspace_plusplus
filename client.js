@@ -328,15 +328,14 @@ window.__ModuleLoader__.load({
           'aria-hidden': true,
         },
         h('path', {
-          d: 'M2.5 4.25h11v7.5h-11z',
+          d: 'M2.5 5.2v6.7a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5V6.6a1.5 1.5 0 0 0-1.5-1.5H7.7L6.3 3.7H4a1.5 1.5 0 0 0-1.5 1.5z',
           stroke: 'currentColor',
           strokeWidth: 1.2,
-          opacity: 0.55,
+          strokeLinejoin: 'round',
         }),
-        h('path', { d: 'M2.5 7.1h11', stroke: 'currentColor', strokeWidth: 1.2, opacity: 0.55 }),
-        h('circle', { cx: 5, cy: 8.9, r: 1.25, fill: 'currentColor', opacity: 0.35 }),
-        h('circle', { cx: 8, cy: 8.9, r: 1.25, fill: 'currentColor', opacity: 0.6 }),
-        h('circle', { cx: 11, cy: 8.9, r: 1.25, fill: 'currentColor' }),
+        h('circle', { cx: 5.6, cy: 9.7, r: 0.95, fill: 'currentColor' }),
+        h('circle', { cx: 8, cy: 9.7, r: 0.95, fill: 'currentColor' }),
+        h('circle', { cx: 10.4, cy: 9.7, r: 0.95, fill: 'currentColor' }),
       )
     }
 
