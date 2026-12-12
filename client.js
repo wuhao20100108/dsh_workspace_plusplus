@@ -22,6 +22,26 @@ window.__ModuleLoader__.load({
     const API = '/api/workspace-categories'
     const STATE_EVENT = 'workspace-categories:state'
 
+    // 32 fixed swatches: 15 hue families in light/deep pairs plus brown and gray.
+    const CATEGORY_COLORS = [
+      '#E5484D', '#B4282E',
+      '#E54D2E', '#B83E24',
+      '#F76B15', '#C24E09',
+      '#FFB224', '#D99400',
+      '#8FA31E', '#5F7214',
+      '#46A758', '#2E7D43',
+      '#30A46C', '#1F7A51',
+      '#12A594', '#0D7A6E',
+      '#00A2C7', '#007A96',
+      '#3E63DD', '#2B4BB8',
+      '#5B5BD6', '#4344B0',
+      '#7C5CD6', '#5E3FA8',
+      '#8E4EC6', '#6F35A0',
+      '#D6409F', '#A32C7B',
+      '#E93D82', '#B52463',
+      '#8D6E63', '#6E7681',
+    ]
+
     // ── dictionaries ────────────────────────────────────────────────────────
     const DICTS = {
       en: {
@@ -534,7 +554,7 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'wscat-swatches' },
-            ...['#E5484D', '#F76B15', '#F0B429', '#46A758', '#12A594', '#3E63DD', '#8E4EC6', '#E93D82', '#8D6E63', '#6E7681'].map((color) =>
+            ...CATEGORY_COLORS.map((color) =>
               h('button', {
                 key: color,
                 type: 'button',
@@ -826,7 +846,7 @@ window.__ModuleLoader__.load({
 .wscat-editor { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid rgba(128, 128, 128, 0.22); border-radius: 10px; background: rgba(128, 128, 128, 0.05); }
 .wscat-input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid rgba(128, 128, 128, 0.3); border-radius: 8px; background: rgba(128, 128, 128, 0.06); color: inherit; font-size: 13px; outline: none; }
 .wscat-input:focus { border-color: rgba(128, 128, 128, 0.5); }
-.wscat-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.wscat-swatches { display: grid; grid-template-columns: repeat(8, 18px); gap: 6px; }
 .wscat-swatch { width: 18px; height: 18px; padding: 0; border: 2px solid transparent; border-radius: 999px; cursor: pointer; }
 .wscat-swatch.is-selected { box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.5); }
 .wscat-editor-actions { display: flex; gap: 6px; align-items: center; }
